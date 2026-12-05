@@ -1,0 +1,85 @@
+{
+  "name": "infodesk",
+  "productName": "InfoDesk",
+  "version": "1.5.0",
+  "description": "InfoDesk - 뉴스·날씨·시세를 보여주는 Windows 정보 바탕화면",
+  "author": "구냥 길드",
+  "main": "app/main.js",
+  "private": true,
+  "scripts": {
+    "build-helper": "node scripts/build-helper.mjs",
+    "prepare-app": "node scripts/build-helper.mjs --if-missing && node scripts/prepare.mjs",
+    "start": "npm run prepare-app && electron .",
+    "dist:win": "npm run prepare-app && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.infodesk.desktop",
+    "productName": "InfoDesk",
+    "copyright": "Copyright © 2026 구냥 길드",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/wallpaper-helper.exe",
+        "to": "wallpaper-helper.exe"
+      },
+      {
+        "from": "resources/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "InfoDesk-${version}-win-x64.${ext}",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "InfoDesk",
+      "runAfterFinish": true,
+      "artifactName": "InfoDesk-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "language": "1042"
+    },
+    "portable": {
+      "artifactName": "InfoDesk-Portable-${version}.${ext}"
+    }
+  },
+  "license": "MIT"
+}

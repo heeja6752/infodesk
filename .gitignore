@@ -1,0 +1,25 @@
+# 의존성
+node_modules/
+
+# 빌드 결과물
+dist/
+.wrangler/
+
+# 데스크톱 빌드 결과물 (소스에서 생성됨)
+desktop/dist/
+desktop/app/server.cjs
+desktop/app/public/
+desktop/resources/wallpaper-helper.exe
+
+# 환경 변수 / 비밀값
+.env
+.env.*
+.dev.vars
+
+# 로그 / 기타
+*.log
+.pm2/
+*.tar.gz
+.DS_Store
+Thumbs.db
+ecosystem.config.cjs
