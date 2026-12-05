@@ -1,0 +1,30 @@
+# push / PR 마다 웹 빌드와 바탕화면 도우미 컴파일이 되는지 확인합니다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - name: 웹 빌드 (Cloudflare Pages)
+        run: npm run build
+      - name: Mono 설치
+        run: sudo apt-get update && sudo apt-get install -y mono-mcs
+      - name: 데스크톱 준비 (도우미 컴파일 + 서버 번들)
+        working-directory: desktop
+        run: npm ci && npm run prepare-app
+      - name: main.js 문법 검사
+        run: node --check desktop/app/main.js && node --check desktop/app/preload.js
