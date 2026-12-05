@@ -60,7 +60,7 @@
 
 > ⚠️ **코드 서명이 없어서** 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다.
 > **추가 정보 → 실행**을 누르세요. 불안하시면 아래 방법으로 소스에서 직접 빌드할 수 있습니다.
-> 모든 Release 파일은 GitHub Actions가 이 저장소의 소스로 빌드합니다 ([release.yml](.github/workflows/release.yml)).
+> v1.6.0부터는 GitHub Actions가 이 저장소의 소스로 Release 파일을 빌드합니다 ([release.yml](docs/github-workflows/release.yml)). v1.5.0은 수동으로 빌드했습니다.
 
 ### 데스크톱 앱 사용법
 
@@ -134,7 +134,7 @@ git tag v1.6.0
 git push origin v1.6.0
 ```
 
-태그를 push하면 [GitHub Actions](.github/workflows/release.yml)가 Windows에서 다음을 실행합니다.
+태그를 push하면 [GitHub Actions](docs/github-workflows/release.yml)가 Windows에서 다음을 실행합니다.
 
 1. 도우미 컴파일
 2. Electron 빌드
@@ -161,7 +161,7 @@ git push origin v1.6.0
 │   ├── native/WallpaperHelper.cs   # 바탕화면(WorkerW/Progman) 부착 + 마우스 훅 도우미
 │   └── scripts/           # build-helper.mjs (도우미 컴파일), prepare.mjs (서버 번들)
 ├── docs/screenshots/
-└── .github/workflows/     # ci.yml (빌드 검사), release.yml (태그 → Releases)
+└── docs/github-workflows/ # ci.yml (빌드 검사), release.yml (태그 → Releases) · .github/workflows/ 로 옮겨야 동작
 ```
 
 ### API
