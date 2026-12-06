@@ -468,3 +468,9 @@ html.panel-dragging, html.panel-dragging * { cursor: grabbing !important; user-s
   padding: .55em .95em; border-radius: .6em; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
   box-shadow: 0 10px 28px rgba(0,0,0,.35); font-weight: 700; white-space: nowrap; }
 #drag-ghost i { color: var(--sub); }
+
+/* 대시보드 글자 선택(파란 블록) 막기 — 입력칸·설정 창은 그대로 선택 가능 */
+body, body *, #drag-ghost { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#desk img, #desk a { -webkit-user-drag: none; user-drag: none; }
+body > :not(dialog) ::selection { background: transparent; }
+dialog, dialog *, input, textarea, select, [contenteditable] { user-select: text; -webkit-user-select: text; }

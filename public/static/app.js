@@ -1041,7 +1041,12 @@
     window.addEventListener('click', eat, { capture: true, once: true })
     setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 50)
     if (!cancel && over) swapPanels(src.dataset.panel, over.dataset.panel)
+    window.getSelection()?.removeAllRanges()
   }
+  // 대시보드 위에서 끌어도 글자 선택·이미지/링크 끌기가 생기지 않게
+  const inDesk = (t) => t instanceof Element && !t.closest('dialog, input, textarea, select, [contenteditable]')
+  document.addEventListener('selectstart', (e) => { if (inDesk(e.target)) e.preventDefault() })
+  document.addEventListener('dragstart', (e) => { if (inDesk(e.target)) e.preventDefault() })
   document.addEventListener('pointerdown', (e) => {
     if (POPUP || cfg.lockLayout || e.button !== 0 || drag.src) return
     const head = e.target.closest('#desk > .panel[data-panel] > .panel-head')
