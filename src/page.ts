@@ -155,6 +155,14 @@ export const page = /* html */ `<!DOCTYPE html>
       <legend>표시할 패널</legend>
       <div id="set-panels" class="check-grid"></div>
     </fieldset>
+    <fieldset>
+      <legend>🧩 패널 배치</legend>
+      <p class="hint" style="margin:0 0 .5em">패널 <b>제목 줄</b>을 끌어서 다른 패널 위에 놓으면 두 패널의 자리가 바뀝니다. (Esc: 취소)</p>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:.6em">
+        <label class="inline" style="margin:0"><input type="checkbox" id="set-lock"> 위치 잠금 (끌어서 옮기지 않기)</label>
+        <button type="button" class="sm-btn" id="btn-layout-reset"><i class="fas fa-rotate-left"></i> 기본 배치로</button>
+      </div>
+    </fieldset>
     <label class="inline"><input type="checkbox" id="set-seconds"> 시계 초 표시</label>
     <label class="inline"><input type="checkbox" id="set-ticker"> 하단 속보 티커 표시</label>
     <p class="hint"><i class="fas fa-circle-info"></i> 단축키: <b>T</b> 테마 · <b>R</b> 새로고침 · <b>S</b> 설정 · <b>E</b> 기념일 추가 · <b>O</b> OTT 전환 · <b>←/→</b> 뉴스 섹션</p>

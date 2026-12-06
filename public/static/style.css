@@ -454,3 +454,17 @@ menu { display: flex; justify-content: flex-end; gap: .5em; }
 /* 종목이 많을 때 행 압축 */
 .mk-list.dense .mk-row { min-height: 1.9em; font-size: .9em; }
 .mk-list.dense .mk-pr { display: none; }
+
+/* 패널 드래그 앤 드롭 */
+#desk > .panel > .panel-head { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+#desk > .panel > .panel-head h2::after { content: '⠿'; margin-left: .45em; font-size: .85em; color: var(--mute); opacity: 0; transition: opacity .15s; }
+#desk > .panel > .panel-head:hover h2::after { opacity: 1; }
+html.layout-locked #desk > .panel > .panel-head { cursor: default; touch-action: auto; }
+html.layout-locked #desk > .panel > .panel-head h2::after { display: none; }
+html.panel-dragging, html.panel-dragging * { cursor: grabbing !important; user-select: none !important; }
+.panel.drag-src { opacity: .35; }
+.panel.drop-target { outline: 2px dashed var(--accent); outline-offset: -3px; }
+#drag-ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; display: flex; align-items: center; gap: .4em;
+  padding: .55em .95em; border-radius: .6em; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  box-shadow: 0 10px 28px rgba(0,0,0,.35); font-weight: 700; white-space: nowrap; }
+#drag-ghost i { color: var(--sub); }

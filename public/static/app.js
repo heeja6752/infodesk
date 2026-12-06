@@ -54,6 +54,24 @@
   if (qp.get('il')) cfg.iconLeft = Math.max(0, Math.min(800, +qp.get('il') || 0))
   if (qp.get('ir')) cfg.iconRight = Math.max(0, Math.min(800, +qp.get('ir') || 0))
   if (!Array.isArray(cfg.otts) || !cfg.otts.length) cfg.otts = Object.keys(OTTS)
+  // 패널 배치 (2줄 × 5칸). 같은 이름이 여러 칸이면 그만큼 넓게 차지
+  const DEF_LAYOUT = [['weather', 'news', 'news', 'ott', 'disaster'], ['fortune', 'air', 'lotto', 'events', 'market']]
+  function rectOK(rows) {
+    const names = new Set(rows.flat().filter((x) => x && x !== '.'))
+    for (const n of names) {
+      const cells = []; rows.forEach((r, y) => r.forEach((v, x) => v === n && cells.push([x, y])))
+      const xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1])
+      if ((Math.max(...xs) - Math.min(...xs) + 1) * (Math.max(...ys) - Math.min(...ys) + 1) !== cells.length) return false
+    }
+    return true
+  }
+  function validLayout(L) {
+    if (!Array.isArray(L) || L.length !== 2 || L.some((r) => !Array.isArray(r) || r.length !== 5)) return false
+    const flat = L.flat()
+    return flat.every((v) => PANELS[v]) && Object.keys(PANELS).every((k) => flat.includes(k)) && rectOK(L)
+  }
+  if (!validLayout(cfg.layout)) cfg.layout = null
+  const baseLayout = () => (validLayout(cfg.layout) ? cfg.layout : DEF_LAYOUT).map((r) => r.slice())
   const DEFAULT_MARKET = [
     { id: 'kr:005930', name: '삼성전자' }, { id: 'kr:000660', name: 'SK하이닉스' }, { id: 'ws:SPCX.O', name: '스페이스X' }, { id: 'ws:ANT.O', name: '앤트로픽' },
     { id: 'coin:KRW-BTC', name: '비트코인' }, { id: 'coin:KRW-ETH', name: '이더리움' }, { id: 'coin:KRW-SOL', name: '솔라나' }, { id: 'coin:KRW-USDT', name: '테더' }
@@ -949,32 +967,99 @@
   function applyPanels() {
     document.querySelectorAll('[data-panel]').forEach((el) => el.classList.toggle('hidden', !cfg.panels.includes(el.dataset.panel)))
     $('#ticker').classList.toggle('hidden', !cfg.ticker)
-    // 숨긴 패널의 영역을 이웃 패널이 차지하도록 그리드 재구성 (와이드 화면)
+    document.documentElement.classList.toggle('layout-locked', !!cfg.lockLayout)
     const on = (p) => cfg.panels.includes(p)
-    const pick = (list) => list.find(on) || '.'
-    let r1 = [pick(['weather', 'fortune']), pick(['news', 'weather']), pick(['news', 'ott']), pick(['ott', 'events', 'news']), pick(['disaster', 'market', 'ott'])]
-    let r2 = [pick(['fortune', 'weather', 'air']), pick(['air', 'fortune', 'lotto']), pick(['lotto', 'events', 'air']), pick(['events', 'ott', 'lotto']), pick(['market', 'disaster', 'events'])]
-    // 각 영역이 직사각형인지 검사, 아니면 숨긴 칸을 빈칸으로
-    const valid = (rows) => {
-      const names = new Set(rows.flat().filter((x) => x !== '.'))
-      for (const n of names) {
-        const cells = []; rows.forEach((r, y) => r.forEach((v, x) => v === n && cells.push([x, y])))
-        const xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1])
-        const w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1
-        if (w * h !== cells.length) return false
+    // 사용자 배치에서 숨긴 패널 칸은 비우고, 직사각형이 유지되면 이웃 패널이 넓혀서 차지
+    const rows = baseLayout().map((r) => r.map((v) => (on(v) ? v : '.')))
+    for (let pass = 0, changed = true; changed && pass < 6; pass++) {
+      changed = false
+      for (let y = 0; y < 2; y++) for (let x = 0; x < 5; x++) {
+        if (rows[y][x] !== '.') continue
+        for (const c of [rows[y][x - 1], rows[y][x + 1], rows[y + 1]?.[x], rows[y - 1]?.[x]]) {
+          if (!c || c === '.') continue
+          rows[y][x] = c
+          if (rectOK(rows)) { changed = true; break }
+          rows[y][x] = '.'
+        }
       }
-      return true
     }
-    if (!valid([r1, r2])) {
-      const def1 = ['weather', 'news', 'news', 'ott', 'disaster'], def2 = ['fortune', 'air', 'lotto', 'events', 'market']
-      r1 = def1.map((p) => (on(p) ? p : '.')); r2 = def2.map((p) => (on(p) ? p : '.'))
-    }
-    const areas = [`'top top top top top'`, `'${r1.join(' ')}'`, `'${r2.join(' ')}'`]
+    const areas = [`'top top top top top'`, `'${rows[0].join(' ')}'`, `'${rows[1].join(' ')}'`]
     if (cfg.ticker) areas.push(`'ticker ticker ticker ticker ticker'`)
     const desk = $('#desk')
     desk.style.gridTemplateAreas = areas.join(' ')
     desk.style.gridTemplateRows = cfg.ticker ? 'auto minmax(0,1.15fr) minmax(0,1fr) auto' : 'auto minmax(0,1.15fr) minmax(0,1fr)'
+    // 작은 화면(세로 나열)에서도 같은 순서로
+    const order = [...new Set(baseLayout().flat())]
+    document.querySelectorAll('#desk > .panel[data-panel]').forEach((el) => {
+      const i = order.indexOf(el.dataset.panel)
+      el.style.order = cfg.layout && i >= 0 ? String(i + 1) : ''
+    })
   }
+
+  /* ======================= 패널 드래그 앤 드롭 (위치 바꾸기) ======================= */
+  // 패널 제목 줄을 끌어서 다른 패널 위에 놓으면 두 패널의 자리가 바뀜.
+  // HTML5 드래그 대신 포인터 이벤트 사용 → 바탕화면(전달된 마우스)·터치에서도 동작
+  const drag = { src: null, sx: 0, sy: 0, on: false, ghost: null, over: null }
+  const sameLayout = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  function relayout(fn) {
+    const before = [...document.querySelectorAll('#desk > .panel')].map((el) => [el, el.getBoundingClientRect()])
+    fn(); save(); applyPanels()
+    // 자리 이동 애니메이션 (FLIP)
+    for (const [el, r0] of before) {
+      const r1 = el.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top
+      if ((dx || dy) && el.animate) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' })
+    }
+    window.dispatchEvent(new Event('resize')) // 크기가 바뀐 패널 다시 그리기
+  }
+  function swapPanels(a, b) {
+    if (!a || !b || a === b) return
+    relayout(() => {
+      const L = baseLayout().map((r) => r.map((v) => (v === a ? b : v === b ? a : v)))
+      cfg.layout = sameLayout(L, DEF_LAYOUT) ? null : L
+    })
+    toast(`🧩 ${PANELS[a]} ↔ ${PANELS[b]} 자리 바꿈`)
+  }
+  function resetLayout() { relayout(() => { cfg.layout = null }); toast('🧩 기본 배치로 되돌렸어요') }
+
+  function startDrag() {
+    drag.on = true
+    document.documentElement.classList.add('panel-dragging')
+    drag.src.classList.add('drag-src')
+    const g = document.createElement('div'); g.id = 'drag-ghost'
+    g.innerHTML = drag.src.querySelector('.panel-head h2')?.innerHTML || ''
+    document.body.append(g); drag.ghost = g
+  }
+  function endDrag(cancel) {
+    if (!drag.src) return
+    const { src, over, on } = drag
+    src.classList.remove('drag-src'); over?.classList.remove('drop-target'); drag.ghost?.remove()
+    document.documentElement.classList.remove('panel-dragging')
+    Object.assign(drag, { src: null, on: false, ghost: null, over: null })
+    if (!on) return
+    // 드래그 끝의 클릭이 버튼·링크를 누르지 않도록 한 번 막기
+    const eat = (e) => { e.stopPropagation(); e.preventDefault() }
+    window.addEventListener('click', eat, { capture: true, once: true })
+    setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 50)
+    if (!cancel && over) swapPanels(src.dataset.panel, over.dataset.panel)
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (POPUP || cfg.lockLayout || e.button !== 0 || drag.src) return
+    const head = e.target.closest('#desk > .panel[data-panel] > .panel-head')
+    if (!head || e.target.closest('button, a, input, select, textarea, .tab')) return
+    Object.assign(drag, { src: head.parentElement, sx: e.clientX, sy: e.clientY, on: false })
+    e.preventDefault()
+  })
+  window.addEventListener('pointermove', (e) => {
+    if (!drag.src) return
+    if (!drag.on) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return; startDrag() }
+    drag.ghost.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 14}px)`
+    const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('#desk > .panel[data-panel]')
+    const over = t && t !== drag.src && !t.classList.contains('hidden') ? t : null
+    if (over !== drag.over) { drag.over?.classList.remove('drop-target'); over?.classList.add('drop-target'); drag.over = over }
+  })
+  window.addEventListener('pointerup', () => endDrag(false))
+  window.addEventListener('pointercancel', () => endDrag(true))
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drag.src) endDrag(true) })
 
   function openSettings() {
     $('#set-city').innerHTML = CITIES.map((c) => `<option ${c[0] === cfg.city.name ? 'selected' : ''}>${c[0]}</option>`).join('') +
@@ -988,6 +1073,7 @@
     $('#set-otts').innerHTML = Object.entries(OTTS).map(([k, v]) => `<label><input type="checkbox" value="${k}" ${cfg.otts.includes(k) ? 'checked' : ''}>${v[0]}</label>`).join('')
     $('#set-rotate').value = cfg.rotate
     $('#set-seconds').checked = cfg.seconds
+    $('#set-lock').checked = !!cfg.lockLayout
     $('#set-ticker').checked = cfg.ticker
     $('#set-sections').innerHTML = Object.entries(SECTIONS).map(([k, v]) => `<label><input type="checkbox" value="${k}" ${cfg.sections.includes(k) ? 'checked' : ''}>${v}</label>`).join('')
     mkDraft = cfg.market.map((x) => ({ ...x })); renderMkMy(); $('#mk-q').value = ''; $('#mk-results').innerHTML = ''
@@ -1076,6 +1162,7 @@
     cfg.otts = otts.length ? otts : ['netflix']
     cfg.rotate = Math.max(0, +$('#set-rotate').value || 0)
     cfg.seconds = $('#set-seconds').checked
+    cfg.lockLayout = $('#set-lock').checked
     cfg.ticker = $('#set-ticker').checked
     cfg.sections = [...document.querySelectorAll('#set-sections input:checked')].map((i) => i.value)
     cfg.panels = [...document.querySelectorAll('#set-panels input:checked')].map((i) => i.value)
@@ -1113,6 +1200,7 @@
   }
   $('#btn-settings').onclick = () => wantSettings()
   $('#btn-mk-edit').onclick = () => wantSettings()
+  $('#btn-layout-reset').onclick = () => resetLayout()
   // 데스크톱 바탕화면에서는 전체화면 전환이 화면을 밀어내므로 항상 해제
   document.addEventListener('fullscreenchange', () => { if (DESKTOP && document.fullscreenElement) document.exitFullscreen().catch(() => {}) })
   $('#btn-refresh').onclick = refreshAll
@@ -1148,7 +1236,10 @@
     openSettings: () => openSettings(),
     openEvents: () => openEvents(),
     getIconZone: () => [cfg.iconLeft, cfg.iconRight],
-    setIconZone: (l, r) => { cfg.iconLeft = l; cfg.iconRight = r; save(); applyIconZone() }
+    setIconZone: (l, r) => { cfg.iconLeft = l; cfg.iconRight = r; save(); applyIconZone() },
+    resetLayout: () => resetLayout(),
+    getLock: () => !!cfg.lockLayout,
+    setLock: (v) => { cfg.lockLayout = !!v; save(); applyPanels(); toast(v ? '🔒 패널 위치를 잠갔어요' : '🔓 패널을 끌어서 옮길 수 있어요') }
   }
   window.InfoDesk.previewZone = (l, r) => {
     if (l == null) { document.documentElement.classList.remove('show-zones'); applyIconZone(); return }

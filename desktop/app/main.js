@@ -142,7 +142,7 @@ function useFallback(reason) {
 }
 
 /* ---------------- 바탕화면 마우스 → 대시보드 전달 ---------------- */
-let hovering = false
+let hovering = false, btnDown = false
 function toLocal(px, py) {
   // 도우미는 물리 픽셀 좌표 → Electron DIP 좌표로 변환 (모니터 배율 대응)
   const p = IS_WIN ? screen.screenToDipPoint({ x: px, y: py }) : { x: px, y: py }
@@ -159,9 +159,10 @@ function onInput(line) {
   const inside = x >= 0 && y >= 0 && x < origin.width && y < origin.height
   if (!inside && t !== 'U') { if (t === 'M') leave(); return }
   try {
-    if (t === 'M') { hovering = true; wc.sendInputEvent({ type: 'mouseMove', x, y }) }
-    else if (t === 'D') wc.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 })
-    else if (t === 'U') wc.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 })
+    // 버튼을 누른 채 움직이면 드래그로 인식되도록 leftButtonDown 표시
+    if (t === 'M') { hovering = true; wc.sendInputEvent({ type: 'mouseMove', x, y, modifiers: btnDown ? ['leftButtonDown'] : [] }) }
+    else if (t === 'D') { btnDown = true; wc.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 }) }
+    else if (t === 'U') { btnDown = false; wc.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 }) }
     else if (t === 'W') {
       const d = +c || 0
       wc.sendInputEvent({ type: 'mouseWheel', x, y, deltaX: 0, deltaY: d, wheelTicksX: 0, wheelTicksY: d / 120, canScroll: true })
@@ -214,6 +215,7 @@ async function buildMenu() {
   const ask = async (expr, def) => { try { return (await win.webContents.executeJavaScript(expr)) ?? def } catch { return def } }
   const theme = await ask('window.InfoDesk ? window.InfoDesk.getTheme() : "dark"', 'dark')
   const zone = await ask('window.InfoDesk ? window.InfoDesk.getIconZone() : [100,100]', [100, 100])
+  const lock = await ask('window.InfoDesk && window.InfoDesk.getLock ? window.InfoDesk.getLock() : false', false)
   const ZONES = [['없음', 0, 0], ['왼쪽 1줄', 100, 0], ['왼쪽 2줄', 200, 0], ['왼쪽 3줄', 300, 0], ['양쪽 1줄', 100, 100], ['양쪽 2줄', 200, 200], ['오른쪽 1줄', 0, 100], ['오른쪽 2줄', 0, 200]]
   const displays = screen.getAllDisplays()
   const cur = targetDisplay()
@@ -233,6 +235,8 @@ async function buildMenu() {
         { label: '직접 조절하기…', click: () => openPopup('settings') }
       ]
     },
+    { label: '🧩  패널 배치 초기화', click: () => runInPage('resetLayout()') },
+    { label: '🔒  패널 위치 잠금', type: 'checkbox', checked: !!lock, click: (item) => runInPage(`setLock(${item.checked})`) },
     {
       label: '🖥️  표시할 모니터', enabled: displays.length > 1,
       submenu: displays.map((d, i) => ({
